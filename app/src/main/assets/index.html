@@ -1,0 +1,2272 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#b8b4ac">
+  <title>桌面小貓任務提醒</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+      background: #b8b4ac;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    button, label, input, select {
+      touch-action: manipulation;
+    }
+
+    .app-layout {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 24px;
+      align-items: flex-start;
+      justify-content: center;
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.48);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 32px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.12);
+      padding: 32px 36px;
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 32px;
+      align-items: flex-start;
+      max-width: 880px;
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      position: relative;
+      z-index: 1;
+    }
+
+    .guide-card {
+      width: 300px;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.48);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.12);
+      padding: 22px 22px 20px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      color: #444;
+      position: sticky;
+      top: 24px;
+    }
+
+    .guide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+
+    .guide-header h2 {
+      font-size: 16px;
+      color: #3d3d3d;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .guide-toggle-btn {
+      border: none;
+      background: rgba(255, 255, 255, 0.72);
+      color: #5d4037;
+      font-size: 12px;
+      padding: 5px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+      font-family: inherit;
+    }
+    .guide-toggle-btn:hover { background: #fff; }
+
+    .guide-body { display: flex; flex-direction: column; gap: 10px; }
+    .guide-card.collapsed .guide-body { display: none; }
+    .guide-card.collapsed .guide-header { margin-bottom: 0; }
+
+    .guide-item {
+      background: rgba(255, 255, 255, 0.68);
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      line-height: 1.5;
+    }
+
+    .guide-item-title { font-size: 13px; font-weight: 600; color: #5d4037; margin-bottom: 3px; }
+    .guide-item p { font-size: 12px; color: #555; margin: 0; }
+
+    .guide-note {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: #6d4c41;
+      background: rgba(240, 160, 75, 0.15);
+      border-radius: 11px;
+      padding: 8px 10px;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 0 0 260px;
+      width: 260px;
+      max-width: 100%;
+      min-width: 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .cat-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 130px;
+      height: 130px;
+    }
+
+    .cat-emoji {
+      font-size: 110px;
+      line-height: 1;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      filter: drop-shadow(0 10px 16px rgba(0,0,0,0.1));
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 120px;
+      height: 120px;
+    }
+
+    .cat-emoji img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      display: block;
+    }
+
+    .cat-emoji.floating { animation: float 3.5s ease-in-out infinite; }
+
+    @keyframes float {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      25% { transform: translate3d(0, -8px, 0) rotate(-3deg); }
+      50% { transform: translate3d(0, -4px, 0) rotate(2deg); }
+      75% { transform: translate3d(0, -10px, 0) rotate(-2deg); }
+    }
+
+    .speech {
+      margin-top: 14px;
+      background: #fff8f0;
+      border-radius: 18px;
+      padding: 12px 16px;
+      font-size: 14px;
+      color: #5d4037;
+      max-width: 280px;
+      width: 100%;
+      text-align: center;
+      line-height: 1.5;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+      position: relative;
+      min-height: 46px;
+    }
+    .speech::after {
+      content: "";
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 8px solid transparent;
+      border-bottom-color: #fff8f0;
+    }
+
+    .cat-selector {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: center;
+      max-width: 280px;
+    }
+
+    .cat-option {
+      font-size: 26px;
+      width: 42px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 11px;
+      cursor: pointer;
+      background: rgba(255,255,255,0.6);
+      transition: all 0.2s;
+      border: 2px solid transparent;
+    }
+    .cat-option:hover { background: rgba(255,255,255,0.9); transform: scale(1.08); }
+    .cat-option.active {
+      border-color: #f0a04b;
+      background: #fff;
+      box-shadow: 0 4px 12px rgba(240,160,75,0.3);
+    }
+
+    .cat-upload-area {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    .upload-btn, .reset-cat-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      font-family: inherit;
+    }
+
+    .upload-btn {
+      background: rgba(255, 255, 255, 0.85);
+      color: #5d4037;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+      font-weight: 500;
+    }
+    .upload-btn:hover { background: #fff; transform: translateY(-1px); }
+
+    .reset-cat-btn { background: rgba(224, 224, 224, 0.8); color: #555; font-size: 12.5px; }
+    .reset-cat-btn:hover { background: rgba(210, 210, 210, 0.95); }
+
+    .persona-box {
+      background: rgba(255, 255, 255, 0.65);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+    }
+    .persona-box.visible { display: flex; }
+    .persona-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .persona-header-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #5d4037;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .persona-toggle-btn {
+      border: none;
+      background: rgba(240, 160, 75, 0.18);
+      color: #6d4c41;
+      font-size: 11.5px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-family: inherit;
+    }
+    .persona-body { display: flex; flex-direction: column; gap: 8px; }
+    .persona-box.collapsed .persona-body { display: none; }
+    .persona-row { display: flex; flex-direction: column; gap: 4px; }
+    .persona-label { font-size: 12px; color: #5d4037; font-weight: 600; }
+    .persona-select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 9px;
+      background: #fff;
+      color: #3d3d3d;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      cursor: pointer;
+    }
+    .mood-status {
+      font-size: 12.5px;
+      color: #6d4c41;
+      background: rgba(240, 160, 75, 0.14);
+      padding: 7px 10px;
+      border-radius: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .mood-status strong { color: #d97706; }
+    .mood-rule-hint { font-size: 11.5px; color: #777; line-height: 1.45; }
+
+    .saved-gallery-box {
+      background: rgba(255, 255, 255, 0.55);
+      border-radius: 14px;
+      padding: 10px 11px;
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .saved-gallery-box.has-items { display: flex; }
+    .saved-gallery-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #5d4037;
+      font-weight: 500;
+    }
+    .clear-all-btn {
+      border: none;
+      background: transparent;
+      color: #999;
+      font-size: 11.5px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .clear-all-btn:hover { color: #e53935; background: rgba(229, 57, 53, 0.08); }
+    .saved-gallery-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: flex-start;
+      padding-top: 4px;
+    }
+    .saved-thumb {
+      position: relative;
+      width: 50px;
+      height: 50px;
+      border-radius: 11px;
+      background:
+        linear-gradient(45deg, #e5e5e5 25%, transparent 25%),
+        linear-gradient(-45deg, #e5e5e5 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e5e5e5 75%),
+        linear-gradient(-45deg, transparent 75%, #e5e5e5 75%);
+      background-size: 10px 10px;
+      background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+      background-color: #fff;
+      border: 2px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px;
+      transition: all 0.2s;
+    }
+    .saved-thumb:hover { transform: scale(1.06); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .saved-thumb.active { border-color: #f0a04b; box-shadow: 0 3px 10px rgba(240,160,75,0.38); }
+    .saved-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+    .thumb-del-btn {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: #e57373;
+      color: #fff;
+      font-size: 13px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+
+    .right { flex: 1 1 0%; min-width: 0; width: 100%; position: relative; z-index: 1; }
+    h1 { font-size: 18px; color: #3d3d3d; margin-bottom: 14px; font-weight: 600; }
+
+    .timer-box {
+      background: rgba(255,255,255,0.75);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+    }
+
+    .timer-display {
+      font-size: 42px;
+      font-weight: 700;
+      text-align: center;
+      color: #333;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .timer-controls button {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 14.5px;
+      cursor: pointer;
+      flex: 1;
+      max-width: 110px;
+    }
+
+    .btn-start { background: #81c784; color: white; }
+    .btn-pause { background: #ffd54f; color: #333; }
+    .btn-reset { background: #e0e0e0; color: #555; }
+
+    .timer-set {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 14px;
+      color: #555;
+      flex-wrap: wrap;
+    }
+
+    .timer-set input {
+      width: 60px;
+      padding: 8px 6px;
+      border: none;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 16px;
+      background: white;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .pip-btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .pip-btn {
+      width: 100%;
+      background: linear-gradient(135deg, #f0a04b, #e08e3a);
+      color: white;
+      border: none;
+      border-radius: 16px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(240, 160, 75, 0.35);
+      transition: all 0.2s;
+    }
+    .pip-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(240, 160, 75, 0.45); }
+
+    .pip-btn-secondary {
+      width: 100%;
+      background: rgba(92, 107, 192, 0.92);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(92, 107, 192, 0.28);
+    }
+
+    .tip { font-size: 12.5px; color: #666; margin-bottom: 16px; text-align: center; line-height: 1.5; }
+    .input-area { display: flex; gap: 10px; margin-bottom: 16px; }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.92);
+      font-size: 16px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+      outline: none;
+    }
+
+    button.add-btn {
+      background: #f0a04b;
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 0 18px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    ul { list-style: none; }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 14px;
+      padding: 13px 16px;
+      margin-bottom: 9px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+      font-size: 15px;
+      word-break: break-word;
+    }
+
+    li input[type="checkbox"] { width: 20px; height: 20px; accent-color: #f0a04b; cursor: pointer; flex-shrink: 0; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; margin-left: auto; flex-shrink: 0; }
+    .empty { text-align: center; color: #888; font-size: 14px; padding: 24px 0; }
+    .footer { margin-top: 14px; font-size: 12px; color: #777; text-align: center; }
+
+    /* 手機版：頁內可拖曳懸浮小視窗（最高層級置頂） */
+    .floating-mini-win {
+      position: fixed;
+      right: 12px;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      width: min(330px, calc(100vw - 24px));
+      background: rgba(246, 244, 240, 0.95);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: 20px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .floating-mini-win.open { display: flex; }
+    .mini-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: rgba(240, 160, 75, 0.24);
+      cursor: move;
+      touch-action: none;
+      user-select: none;
+    }
+    .mini-header-title { font-size: 12.5px; font-weight: 600; color: #5d4037; }
+    .mini-header-actions { display: flex; gap: 5px; }
+    .mini-icon-btn {
+      border: none;
+      background: rgba(255,255,255,0.86);
+      color: #5d4037;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mini-body { padding: 10px 12px 12px; display: flex; gap: 10px; align-items: flex-start; }
+    .floating-mini-win.minimized .mini-body { display: none; }
+    .mini-left { display: flex; flex-direction: column; align-items: center; width: 72px; flex-shrink: 0; }
+    .mini-cat { width: 58px; height: 58px; font-size: 46px; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; }
+    .mini-cat img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+    .mini-speech { margin-top: 4px; font-size: 10.5px; color: #5d4037; background: #fff8f0; border-radius: 8px; padding: 4px 6px; text-align: center; line-height: 1.3; max-height: 44px; overflow-y: auto; width: 100%; }
+    .mini-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+    .mini-timer { font-size: 24px; font-weight: 700; text-align: center; color: #333; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .mini-controls { display: flex; gap: 4px; }
+    .mini-controls button { flex: 1; border: none; border-radius: 8px; padding: 5px 4px; font-size: 11.5px; cursor: pointer; }
+    .mini-task-list { max-height: 100px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    .mini-task-item { display: flex; align-items: center; gap: 6px; background: #fff; border-radius: 8px; padding: 5px 8px; font-size: 12px; }
+    .mini-task-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mini-add-row { display: flex; gap: 4px; }
+    .mini-add-row input { flex: 1; min-width: 0; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.08); font-size: 12.5px; background: #fff; }
+    .mini-add-row button { border: none; background: #f0a04b; color: #fff; border-radius: 8px; padding: 0 10px; font-size: 14px; cursor: pointer; }
+
+    /* 強化版去背編輯彈窗（含縮放／平移） */
+    .bg-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(40, 38, 35, 0.55);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 10000;
+    }
+    .bg-modal.open { display: flex; }
+    .bg-modal-card {
+      background: #f6f4f0;
+      border-radius: 24px;
+      padding: 20px;
+      width: 100%;
+      max-width: 600px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bg-modal-header { display: flex; align-items: center; justify-content: space-between; }
+    .bg-modal-header h2 { font-size: 16px; color: #3d3d3d; font-weight: 600; }
+    .bg-close-btn { border: none; background: transparent; font-size: 24px; line-height: 1; color: #777; cursor: pointer; padding: 2px 6px; }
+    .bg-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .tool-btn {
+      border: 1px solid #ddd;
+      background: #fff;
+      color: #444;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .tool-btn.active { background: #f0a04b; color: #fff; border-color: #f0a04b; }
+    .tool-btn.auto-btn { background: #5c6bc0; color: #fff; border-color: #5c6bc0; }
+    .tool-btn.crop-btn { background: #26a69a; color: #fff; border-color: #26a69a; }
+
+    .bg-preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: #555;
+      flex-wrap: wrap;
+    }
+    .swatch-group { display: flex; align-items: center; gap: 6px; }
+    .swatch-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 2px solid #ccc;
+      cursor: pointer;
+    }
+    .swatch-btn.active { border-color: #f0a04b; transform: scale(1.1); }
+    .swatch-checker {
+      background-image:
+        linear-gradient(45deg, #ccc 25%, transparent 25%),
+        linear-gradient(-45deg, #ccc 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #ccc 75%),
+        linear-gradient(-45deg, transparent 75%, #ccc 75%);
+      background-size: 10px 10px;
+      background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+      background-color: #fff;
+    }
+
+    .zoom-controls { display: flex; align-items: center; gap: 5px; }
+    .zoom-btn {
+      border: 1px solid #ddd;
+      background: #fff;
+      color: #444;
+      border-radius: 8px;
+      min-width: 28px;
+      height: 26px;
+      padding: 0 7px;
+      font-size: 12.5px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .zoom-btn:hover { border-color: #f0a04b; background: #fff7ed; }
+    .zoom-label { min-width: 44px; text-align: center; font-weight: 600; color: #5d4037; font-variant-numeric: tabular-nums; }
+
+    .bg-sliders {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: #555;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.72);
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+    .slider-group { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 145px; }
+    .slider-group input[type="range"] { flex: 1; accent-color: #f0a04b; }
+
+    .canvas-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 16px;
+      overflow: hidden;
+      height: min(44dvh, 360px);
+      min-height: 240px;
+      padding: 10px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background-color: #ffffff;
+      touch-action: none;
+      user-select: none;
+    }
+    .canvas-stage.bg-checker {
+      background-image:
+        linear-gradient(45deg, #e0e0e0 25%, transparent 25%),
+        linear-gradient(-45deg, #e0e0e0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e0e0e0 75%),
+        linear-gradient(-45deg, transparent 75%, #e0e0e0 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+    .canvas-stage.bg-dark { background: #1f1f1f; }
+    .canvas-stage.bg-light { background: #ffffff; }
+    .canvas-stage.bg-warm { background: #b8b4ac; }
+
+    #bgEditorCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+      display: block;
+      transform-origin: center center;
+      will-change: transform;
+    }
+    .bg-hint { font-size: 12px; color: #777; text-align: center; line-height: 1.45; }
+    .bg-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .btn-cancel { border: none; border-radius: 12px; padding: 10px 18px; background: #e0e0e0; color: #555; font-size: 14px; cursor: pointer; }
+    .btn-apply { border: none; border-radius: 12px; padding: 10px 20px; background: #f0a04b; color: #fff; font-size: 14px; font-weight: 500; cursor: pointer; }
+
+    @media (max-width: 1024px) {
+      .app-layout { flex-direction: column; align-items: center; gap: 16px; }
+      .guide-card { width: 100%; max-width: 880px; position: static; }
+    }
+
+    @media (max-width: 780px) {
+      body { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+      .panel { flex-direction: column; gap: 24px; padding: 22px 18px; border-radius: 24px; align-items: center; }
+      .left { flex: none; width: 100%; max-width: 320px; }
+      .cat-wrap { width: 112px; height: 112px; }
+      .cat-emoji { font-size: 92px; width: 100px; height: 100px; }
+      h1 { text-align: center; }
+      .timer-display { font-size: 36px; }
+      .guide-card { border-radius: 24px; padding: 18px 16px; }
+      .bg-modal-card { padding: 16px; border-radius: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 隱藏的子母畫面 Video / Canvas（供手機系統級置頂使用） -->
+  <canvas id="sysPipCanvas" width="400" height="220" style="display:none;"></canvas>
+  <video id="sysPipVideo" muted playsinline style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;"></video>
+
+  <div class="app-layout">
+    <div class="panel">
+      <div class="left">
+        <div class="cat-wrap" id="catWrap">
+          <div class="cat-emoji floating" id="catEmoji" onclick="handleMainCatClick()">🐱</div>
+        </div>
+        <div class="speech" id="speech">今天有什麼任務還沒完成呀？</div>
+        <div class="cat-selector" id="catSelector"></div>
+
+        <div class="cat-upload-area">
+          <label class="upload-btn" for="catImageInput">🖼️ 上傳圖片替換（強化去背）</label>
+          <input type="file" id="catImageInput" accept="image/*" style="display:none;">
+          <button class="reset-cat-btn" id="resetCatImgBtn" onclick="useDefaultEmojiCat()" style="display:none;">↩ 切換回預設小貓</button>
+
+          <div class="persona-box" id="personaBox">
+            <div class="persona-header" onclick="togglePersonaBox()">
+              <span class="persona-header-title" id="personaHeaderTitle">🎭 性格（開朗）</span>
+              <button type="button" class="persona-toggle-btn" id="personaToggleBtn">收合</button>
+            </div>
+            <div class="persona-body">
+              <div class="persona-row">
+                <div class="persona-label">主要性格</div>
+                <select class="persona-select" id="personalitySelect1" onchange="updateActiveImagePersonalities()">
+                  <option value="cheerful">開朗</option>
+                  <option value="cold">冷漠</option>
+                  <option value="shy">害羞</option>
+                  <option value="timid">膽小</option>
+                  <option value="sharp">毒舌</option>
+                  <option value="silent">沉默</option>
+                  <option value="innocent">單純</option>
+                </select>
+              </div>
+              <div class="persona-row">
+                <div class="persona-label">副性格（選填，可融合台詞）</div>
+                <select class="persona-select" id="personalitySelect2" onchange="updateActiveImagePersonalities()">
+                  <option value="">無（單一性格）</option>
+                  <option value="cheerful">開朗</option>
+                  <option value="cold">冷漠</option>
+                  <option value="shy">害羞</option>
+                  <option value="timid">膽小</option>
+                  <option value="sharp">毒舌</option>
+                  <option value="silent">沉默</option>
+                  <option value="innocent">單純</option>
+                </select>
+              </div>
+              <div class="mood-status">
+                <span>目前情緒</span>
+                <strong id="currentMoodLabel">開心</strong>
+              </div>
+              <div class="mood-rule-hint">
+                靠近圖片：隨機開心／害羞<br>
+                完成任務：誇獎<br>
+                30 分鐘沒靠近：悲傷<br>
+                連點超過 10 次：生氣
+              </div>
+            </div>
+          </div>
+
+          <div class="saved-gallery-box" id="savedGalleryBox">
+            <div class="saved-gallery-header">
+              <span id="savedGalleryTitle">已儲存圖片（0）</span>
+              <button class="clear-all-btn" onclick="clearAllSavedImages()">清空全部</button>
+            </div>
+            <div class="saved-gallery-grid" id="savedGalleryGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="right">
+        <h1>待辦清單 + 倒數計時</h1>
+
+        <div class="timer-box">
+          <div class="timer-display" id="timerDisplay">00:00:00</div>
+          <div class="timer-controls">
+            <button class="btn-start" onclick="startTimer()">開始</button>
+            <button class="btn-pause" onclick="pauseTimer()">暫停</button>
+            <button class="btn-reset" onclick="resetTimer()">重置</button>
+          </div>
+          <div class="timer-set">
+            設定
+            <input type="number" id="timerHours" inputmode="numeric" value="0" min="0" max="99">
+            小時
+            <input type="number" id="timerMinutes" inputmode="numeric" value="0" min="0" max="59">
+            分鐘
+          </div>
+        </div>
+
+        <div class="pip-btn-group">
+          <button class="pip-btn" id="pipBtn" onclick="openPipWindow()">
+            📌 彈出置頂小視窗
+          </button>
+          <button class="pip-btn-secondary" onclick="openSystemVideoPip()">
+            📺 浮在手機螢幕最上面（系統子母畫面）
+          </button>
+        </div>
+        <div class="tip" id="pipTip">點「系統子母畫面」可把小貓與倒數計時轉成浮動視窗，切到其他 App 也能浮在螢幕最上面</div>
+
+        <div class="input-area">
+          <input type="text" id="taskInput" placeholder="輸入任務後按 Enter...">
+          <button class="add-btn" onclick="addTask()">新增</button>
+        </div>
+
+        <ul id="taskList"></ul>
+        <div class="footer">任務、圖片與雙性格設定都會自動儲存</div>
+      </div>
+    </div>
+
+    <aside class="guide-card" id="guideCard">
+      <div class="guide-header" onclick="toggleGuideCard()">
+        <h2>📖 基礎使用教學</h2>
+        <button type="button" class="guide-toggle-btn" id="guideToggleBtn">收合</button>
+      </div>
+      <div class="guide-body">
+        <div class="guide-item">
+          <div class="guide-item-title">1. 倒數計時</div>
+          <p>輸入小時與分鐘，點擊「開始」啟動倒數；時間到會跳出提醒（需允許瀏覽器通知）。</p>
+        </div>
+        <div class="guide-item">
+          <div class="guide-item-title">2. 待辦清單</div>
+          <p>輸入任務按 Enter 或點「新增」。完成後勾選核取方塊即可移除任務並獲得誇獎。</p>
+        </div>
+        <div class="guide-item">
+          <div class="guide-item-title">3. 切換小貓與互動</div>
+          <p>點選 Emoji 可切換小貓表情；滑鼠靠近、手機滑動或點擊小貓，都會互動並跳出台詞。</p>
+        </div>
+        <div class="guide-item">
+          <div class="guide-item-title">4. 強化去背與縮放</div>
+          <p>電腦可用滑鼠滾輪縮放、手機可雙指捏合縮放與移動；也可用工具列的「＋／－／✋ 移動畫布」精準修邊。</p>
+        </div>
+        <div class="guide-item">
+          <div class="guide-item-title">5. 手機浮在螢幕最上面</div>
+          <p>點擊「📺 浮在手機螢幕最上面（系統子母畫面）」，支援的手機可將小貓與倒數時間浮在其他 App 之上。</p>
+        </div>
+        <div class="guide-note">
+          💾 所有任務、圖片與雙性格設定皆自動儲存在本機瀏覽器中。
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 手機版／降級用：可拖曳頁內懸浮小視窗 -->
+  <div class="floating-mini-win" id="miniWin">
+    <div class="mini-header" id="miniDragHandle">
+      <span class="mini-header-title">🐾 懸浮小視窗（可拖曳）</span>
+      <div class="mini-header-actions">
+        <button class="mini-icon-btn" title="浮在系統最上層" onclick="openSystemVideoPip()">📺</button>
+        <button class="mini-icon-btn" id="miniCollapseBtn" onclick="toggleMiniWin()">—</button>
+        <button class="mini-icon-btn" onclick="closeMiniWin()">×</button>
+      </div>
+    </div>
+    <div class="mini-body">
+      <div class="mini-left">
+        <div class="mini-cat" id="miniCat" onclick="handleMainCatClick(); updateMiniWin();">🐱</div>
+        <div class="mini-speech" id="miniSpeech">加油喔～</div>
+      </div>
+      <div class="mini-right">
+        <div class="mini-timer" id="miniTimer">00:00:00</div>
+        <div class="mini-controls">
+          <button class="btn-start" onclick="startTimer()">開始</button>
+          <button class="btn-pause" onclick="pauseTimer()">暫停</button>
+          <button class="btn-reset" onclick="resetTimer()">重置</button>
+        </div>
+        <div class="mini-add-row">
+          <input type="text" id="miniTaskInput" placeholder="新增任務...">
+          <button onclick="addMiniTask()">+</button>
+        </div>
+        <div class="mini-task-list" id="miniTaskList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 強化版圖片去背編輯彈窗（含縮放／平移） -->
+  <div class="bg-modal" id="bgModal">
+    <div class="bg-modal-card">
+      <div class="bg-modal-header">
+        <h2>✂️ 強化圖片去背編輯</h2>
+        <button class="bg-close-btn" onclick="closeBgModal()" aria-label="關閉">×</button>
+      </div>
+
+      <div class="bg-toolbar">
+        <button class="tool-btn auto-btn" onclick="runAutoRemoveBg()">✨ 自動去背</button>
+        <button class="tool-btn crop-btn" onclick="autoTrimCanvas()">📐 裁切留白</button>
+        <button class="tool-btn active" id="toolErase" onclick="setBgTool('erase')">🧹 橡皮擦</button>
+        <button class="tool-btn" id="toolWand" onclick="setBgTool('wand')">🪄 點選去背</button>
+        <button class="tool-btn" id="toolRestore" onclick="setBgTool('restore')">🖌 還原</button>
+        <button class="tool-btn" id="toolPan" onclick="setBgTool('pan')">✋ 移動畫布</button>
+        <button class="tool-btn" onclick="undoBgEdit()">↩ 復原</button>
+        <button class="tool-btn" onclick="resetBgEdit()">🔄 重置</button>
+      </div>
+
+      <div class="bg-preview-bar">
+        <div class="swatch-group">
+          <span>預覽底色：</span>
+          <button class="swatch-btn swatch-checker active" title="透明" onclick="setPreviewBg('checker', this)"></button>
+          <button class="swatch-btn" style="background:#ffffff" title="純白" onclick="setPreviewBg('light', this)"></button>
+          <button class="swatch-btn" style="background:#1f1f1f" title="純黑" onclick="setPreviewBg('dark', this)"></button>
+          <button class="swatch-btn" style="background:#b8b4ac" title="背景色" onclick="setPreviewBg('warm', this)"></button>
+        </div>
+        <div class="zoom-controls">
+          <button class="zoom-btn" onclick="adjustBgZoom(-0.25)" title="縮小">－</button>
+          <span class="zoom-label" id="bgZoomLabel">100%</span>
+          <button class="zoom-btn" onclick="adjustBgZoom(0.25)" title="放大">＋</button>
+          <button class="zoom-btn" onclick="resetBgView()" title="重置縮放與位置">100%</button>
+        </div>
+      </div>
+
+      <div class="bg-sliders">
+        <div class="slider-group">
+          <span>筆刷大小</span>
+          <input type="range" id="brushSizeInput" min="6" max="80" value="28">
+          <span id="brushSizeLabel">28</span>
+        </div>
+        <div class="slider-group">
+          <span>容許度</span>
+          <input type="range" id="toleranceInput" min="5" max="100" value="35">
+          <span id="toleranceLabel">35</span>
+        </div>
+        <div class="slider-group">
+          <span>邊緣柔化</span>
+          <input type="range" id="featherInput" min="0" max="30" value="12">
+          <span id="featherLabel">12</span>
+        </div>
+      </div>
+
+      <div class="canvas-stage bg-checker" id="canvasStage">
+        <canvas id="bgEditorCanvas"></canvas>
+      </div>
+
+      <div class="bg-hint">電腦：滑鼠滾輪縮放、切「✋ 移動畫布」或右鍵拖曳｜手機：雙指捏合縮放與移動，單指修圖</div>
+
+      <div class="bg-modal-actions">
+        <button class="btn-cancel" onclick="closeBgModal()">取消</button>
+        <button class="btn-apply" onclick="applyBgEdit()">確認套用並儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleGuideCard() {
+      const card = document.getElementById('guideCard');
+      const btn = document.getElementById('guideToggleBtn');
+      const collapsed = card.classList.toggle('collapsed');
+      btn.textContent = collapsed ? '展開' : '收合';
+    }
+
+    function togglePersonaBox() {
+      const box = document.getElementById('personaBox');
+      const btn = document.getElementById('personaToggleBtn');
+      const collapsed = box.classList.toggle('collapsed');
+      btn.textContent = collapsed ? '展開' : '收合';
+      localStorage.setItem('personaBoxCollapsed', collapsed ? '1' : '0');
+    }
+
+    const catOptions = ['🐱', '😺', '😸', '😹', '😻', '😼', '😽', '🙀', '😿', '😾'];
+
+    const personalityEmotionLines = {
+      cheerful: {
+        angry: ['哼哼，我真的要生氣囉！別一直戳我啦！', '再點下去，我就要鼓起臉頰不理你囉！'],
+        sad: ['嗚…你已經好久沒靠近我了，我都跟著難過起來了。', '抱抱我啦，快點來看看我好不好？'],
+        happy: ['哇～你來找我啦，感覺什麼事都能順利完成！', '耶！看到你在這裡，我整個人都充滿元氣啦！'],
+        shy: ['欸、欸嘿…你突然靠這麼近，我會害羞啦！', '其實…有你陪著我，我心裡超級開心的說…'],
+        praise: ['太厲害啦！！今天的你簡直閃閃發光！', '不愧是你！我就知道你一定能漂漂亮亮地做到！']
+      },
+      cold: {
+        angry: ['……你確定還要繼續一直點？', '我的耐心有限，最好現在就停手。'],
+        sad: ['……終於想到我了？不用管我。', '只是這裡安靜得有點讓人不習慣而已。'],
+        happy: ['……嗯，你來了，今天還算不錯。', '偶爾像這樣也不壞。'],
+        shy: ['……別突然靠這麼近。', '……只是稍微覺得有點熱而已，別誤會。'],
+        praise: ['……做得還不錯，算你及格了。', '……幹得好，別太得意就是了。']
+      },
+      shy: {
+        angry: ['那個…一直點我，我、我也是會生氣的喔…', '再一直點的話，我就把頭轉過去不看你囉！'],
+        sad: ['嗚嗚…你都不來看我，好想哭喔…', '一個人待著有點難過呢…可以摸摸我嗎…'],
+        happy: ['欸嘿…你靠過來了，我真的好開心…', '只要你出現，我就覺得整天都亮起來了…'],
+        shy: ['呀…別靠這麼近盯著我看啦，臉都要燒起來了…', '那個…心跳聲是不是太大聲了…好丟臉…'],
+        praise: ['你、你真的超厲害的…我好佩服你喔！', '真的非常棒呢！辛苦你了，要好好休息喔。']
+      },
+      timid: {
+        angry: ['嗚哇！你再一直點，我真的要生氣了喔…', '求求你快停手吧，我真的頭好暈…'],
+        sad: ['嗚…好久沒看到你，我以為你不要我了…', '等超過半小時了呢…可以陪我一下嗎…'],
+        happy: ['太、太好了！看到你靠近我就安心多了！', '欸嘿，只要你在這裡我就什麼都不怕啦～'],
+        shy: ['呀啊…突然靠這麼近，嚇我一跳啦…', '謝謝你沒有笑我…我好像有點喜歡這裡了。'],
+        praise: ['天、天哪！你好勇敢喔，居然真的完成了！', '哇啊…你根本就是英雄吧！']
+      },
+      sharp: {
+        angry: ['哈？你打算一直戳我戳到天荒地老嗎？', '手很閒的話就去做事，別一直點我好嗎。'],
+        sad: ['……晾我在這邊這麼久，你還挺會忘記人的嘛。', '算了，反正我也沒期待你會多常來看我。'],
+        happy: ['算了，看在你終於肯過來的份上，陪你高興一下。', '哼哼，算你識相知道要來找我。'],
+        shy: ['吵、吵死了！誰准你突然靠那麼近的啊！', '別誤會，我才不是因為你靠近才開心的！'],
+        praise: ['切，居然真的給你辦到了，算你有兩把刷子。', '幹得挺好的，勉為其難給你一點掌聲吧。']
+      },
+      silent: {
+        angry: ['……（靜靜盯著你）', '……別點了。'],
+        sad: ['……（安靜地低下頭）', '……你來了。'],
+        happy: ['……（嘴角微微上揚）', '……嗯，很好。'],
+        shy: ['……（默默移開視線）', '……別靠那麼近。'],
+        praise: ['……（輕輕拍了兩下手）', '……做得好。']
+      },
+      innocent: {
+        angry: ['唔！不行喔，不可以一直戳人家啦！', '要溫柔一點才乖呀，不准再連點了！'],
+        sad: ['嗚哇…你超過三十分鐘沒來找我了，好難過喔…', '終於回來啦，下次不可以讓我等那麼久喔！'],
+        happy: ['耶！你來找我玩了，像在開派對一樣開心耶！', '嘻嘻，今天一定會是非常非常美好的一天！'],
+        shy: ['欸嘿嘿～靠這麼近幹嘛呀？我臉上有沾到東西嗎？', '雖然有點不好意思，但是你來找我好開心喔！'],
+        praise: ['哇啊啊！！你好厲害喔，簡直像魔法一樣！', '太神了吧！快跟我擊掌慶祝一下！']
+      }
+    };
+
+    const emotionLabels = { angry: '生氣', sad: '悲傷', happy: '開心', shy: '害羞', praise: '誇獎' };
+    const personalityLabels = { cheerful: '開朗', cold: '冷漠', shy: '害羞', timid: '膽小', sharp: '毒舌', silent: '沉默', innocent: '單純' };
+
+    const catMoodMessages = {
+      '🐱': { urge: '喵，差不多該開始處理下一件事囉。', nervous: '時間悄悄在走呢，我們專心一點吧。', praise: '做得很好喔，小貓默默替你拍拍手。', encourage: '不用著急，照著自己的步調慢慢來。', early: (t) => `哇，提早 ${t} 完成了！可以好好休息一下囉～` },
+      '😺': { urge: '元氣時間到！快動起來把任務吃掉吧～', nervous: '哇，時間快不夠囉，深呼吸衝一下！', praise: '超棒的喵！今天的你閃閃發光！', encourage: '加油加油，我一直在這裡陪著你呢！', early: (t) => `太厲害啦！居然提早 ${t} 完成！` },
+      '😸': { urge: '嘿嘿，別發呆啦！快點一起衝刺吧！', nervous: '心跳加快啦！最後關頭一起拼一下！', praise: '耶～大成功！', encourage: '這點小事交給你一定沒問題！', early: (t) => `耶！提早 ${t} 收工啦！` },
+      '😹': { urge: '別滑手機笑啦，再不開始我就要笑你囉～', nervous: '哎呀呀要來不及啦！', praise: '喵哈哈哈，也太厲害了吧！', encourage: '放輕鬆～笑著笑著任務就解決掉啦！', early: (t) => `提早 ${t} 完成，你也太猛了吧！` },
+      '😻': { urge: '人家想看你認真的樣子嘛～', nervous: '嗚哇時間好緊！', praise: '最喜歡你了！給你蹭蹭一百下 💖', encourage: '你做什麼都超厲害的！', early: (t) => `提早 ${t} 就做完啦！超崇拜你 💖` },
+      '😼': { urge: '哼，還不快去做？別想偷懶啊。', nervous: '喂，時間不多囉！', praise: '哼哼…勉強算你表現不錯啦。', encourage: '以你的實力隨便就搞定了。', early: (t) => `哼哼，提早 ${t} 搞定！` },
+      '😽': { urge: '乖乖，親一下就去完成好嗎？', nervous: '呼嚕呼嚕別慌，我們一起做～', praise: '好棒喔！獎勵你一個抱抱！', encourage: '辛苦了，有我陪著你。', early: (t) => `提早 ${t} 完成囉！獎勵你親親～` },
+      '🙀': { urge: '哇啊！還愣著幹嘛，快點動手啦！', nervous: '喵嗚不得了！！時間快來不及了！', praise: '天哪！你居然這麼快就搞定了！', encourage: '我們一件一件解決就對了！', early: (t) => `喵嗚！？提早 ${t} 就做完了！` },
+      '😿': { urge: '嗚…你可以先去做任務嗎…', nervous: '時間剩好少…手手都在發抖了…', praise: '你好厲害喔，抱抱你…', encourage: '再撐一下下好不好？', early: (t) => `提早 ${t} 就完成了，快來休息吧…` },
+      '😾': { urge: '哼！不准再拖了，現在立刻去做！', nervous: '都什麼時候了！本喵真的要哈氣囉！', praise: '總算完成了！原諒你！', encourage: '不准認輸！', early: (t) => `哼！提早 ${t} 做完，還不錯啦！` }
+    };
+
+    const moodKeys = ['urge', 'nervous', 'praise', 'encourage'];
+    const catMoodIndex = {};
+    const customLineIndex = {};
+
+    const IDLE_SAD_MS = 30 * 60 * 1000;
+    const RAPID_CLICK_RESET_MS = 2500;
+    const HOVER_COOLDOWN_MS = 3500;
+    let currentCustomEmotion = 'happy';
+    let lastHoverTime = Date.now();
+    let lastHoverTriggerAt = 0;
+    let sadTriggeredForCurrentIdle = false;
+    let consecutiveClicks = 0;
+    let lastClickAt = 0;
+
+    const catWrapEl = document.getElementById('catWrap');
+    const catEmojiEl = document.getElementById('catEmoji');
+    const catImageInput = document.getElementById('catImageInput');
+    const resetCatImgBtn = document.getElementById('resetCatImgBtn');
+    const personaBox = document.getElementById('personaBox');
+    const personaHeaderTitle = document.getElementById('personaHeaderTitle');
+    const personaToggleBtn = document.getElementById('personaToggleBtn');
+    const personalitySelect1 = document.getElementById('personalitySelect1');
+    const personalitySelect2 = document.getElementById('personalitySelect2');
+    const currentMoodLabel = document.getElementById('currentMoodLabel');
+    const savedGalleryBox = document.getElementById('savedGalleryBox');
+    const savedGalleryTitle = document.getElementById('savedGalleryTitle');
+    const savedGalleryGrid = document.getElementById('savedGalleryGrid');
+    const speech = document.getElementById('speech');
+    const taskList = document.getElementById('taskList');
+    const taskInput = document.getElementById('taskInput');
+    const catSelector = document.getElementById('catSelector');
+    const pipBtn = document.getElementById('pipBtn');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerHoursInput = document.getElementById('timerHours');
+    const timerMinutesInput = document.getElementById('timerMinutes');
+
+    if (localStorage.getItem('personaBoxCollapsed') === '1') {
+      personaBox.classList.add('collapsed');
+      personaToggleBtn.textContent = '展開';
+    }
+    if (window.innerWidth <= 780) {
+      document.getElementById('guideCard').classList.add('collapsed');
+      document.getElementById('guideToggleBtn').textContent = '展開';
+    }
+
+    // 去背編輯器元素與縮放狀態
+    const bgModal = document.getElementById('bgModal');
+    const canvasStage = document.getElementById('canvasStage');
+    const bgCanvas = document.getElementById('bgEditorCanvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    const brushSizeInput = document.getElementById('brushSizeInput');
+    const brushSizeLabel = document.getElementById('brushSizeLabel');
+    const toleranceInput = document.getElementById('toleranceInput');
+    const toleranceLabel = document.getElementById('toleranceLabel');
+    const featherInput = document.getElementById('featherInput');
+    const featherLabel = document.getElementById('featherLabel');
+    const bgZoomLabel = document.getElementById('bgZoomLabel');
+
+    let bgTool = 'erase';
+    let bgOriginalImageData = null;
+    let bgHistory = [];
+    let isBgDrawing = false;
+    let lastDrawPoint = null;
+
+    let bgZoom = 1, bgPanX = 0, bgPanY = 0;
+    let isPanning = false, panStartX = 0, panStartY = 0, panOriginX = 0, panOriginY = 0;
+    let pinchStartDist = 0, pinchStartZoom = 1, pinchStartCenter = null;
+
+    let tasks = JSON.parse(localStorage.getItem('catTasks') || '[]');
+    let selectedCat = localStorage.getItem('selectedCat') || '🐱';
+
+    let savedCatImages = [];
+    try { savedCatImages = JSON.parse(localStorage.getItem('savedCatImages') || '[]'); } catch { savedCatImages = []; }
+    let activeImageId = localStorage.getItem('activeCatImageId') || null;
+
+    savedCatImages = savedCatImages.map(item => {
+      let list = Array.isArray(item.personalities) ? item.personalities.filter(p => personalityEmotionLines[p]).slice(0, 2) : [];
+      if (list.length === 0) list = ['cheerful'];
+      return { id: item.id, dataUrl: item.dataUrl, personalities: list };
+    });
+
+    function getActiveImageObj() {
+      return activeImageId ? (savedCatImages.find(item => item.id === activeImageId) || null) : null;
+    }
+    function getActiveCustomImage() {
+      const obj = getActiveImageObj();
+      return obj ? obj.dataUrl : null;
+    }
+
+    function getNextPersonaLine(personalities, emotion) {
+      const p1 = (personalities && personalities[0]) || 'cheerful';
+      const group = personalityEmotionLines[p1] || personalityEmotionLines.cheerful;
+      const lines = group[emotion] || group.happy;
+      const key = `${p1}_${emotion}`;
+      const idx = customLineIndex[key] || 0;
+      customLineIndex[key] = (idx + 1) % lines.length;
+      return lines[idx % lines.length];
+    }
+
+    function triggerCustomEmotion(emotion, duration = 4500) {
+      const obj = getActiveImageObj();
+      if (!obj) return;
+      currentCustomEmotion = emotion;
+      updatePersonaControls();
+      showTempSpeech(getNextPersonaLine(obj.personalities, emotion), duration);
+    }
+
+    function onCustomImageHoverEnter() {
+      const now = Date.now();
+      lastHoverTime = now;
+      sadTriggeredForCurrentIdle = false;
+      if (!getActiveImageObj() || now - lastHoverTriggerAt < HOVER_COOLDOWN_MS) return;
+      lastHoverTriggerAt = now;
+      triggerCustomEmotion(Math.random() < 0.5 ? 'happy' : 'shy', 4200);
+    }
+
+    function registerCustomImageClick(cb) {
+      const now = Date.now();
+      lastHoverTime = now;
+      sadTriggeredForCurrentIdle = false;
+      if (now - lastClickAt > RAPID_CLICK_RESET_MS) consecutiveClicks = 0;
+      lastClickAt = now;
+      consecutiveClicks++;
+      if (cb) cb();
+      triggerCustomEmotion(consecutiveClicks > 10 ? 'angry' : (Math.random() < 0.5 ? 'happy' : 'shy'), 4000);
+    }
+
+    setInterval(() => {
+      if (getActiveImageObj() && !sadTriggeredForCurrentIdle && Date.now() - lastHoverTime >= IDLE_SAD_MS) {
+        sadTriggeredForCurrentIdle = true;
+        triggerCustomEmotion('sad', 8000);
+      }
+    }, 15000);
+
+    function updatePersonaControls() {
+      const obj = getActiveImageObj();
+      personaBox.classList.toggle('visible', Boolean(obj));
+      if (!obj) return;
+      const p1 = obj.personalities[0] || 'cheerful';
+      const p2 = obj.personalities[1] || '';
+      personalitySelect1.value = p1;
+      personalitySelect2.value = p2 === p1 ? '' : p2;
+      const moodText = emotionLabels[currentCustomEmotion] || '開心';
+      if (currentMoodLabel) currentMoodLabel.textContent = moodText;
+      if (personaHeaderTitle) {
+        const names = obj.personalities.map(p => personalityLabels[p] || '開朗').join('＋');
+        personaHeaderTitle.textContent = `🎭 性格（${names}｜${moodText}）`;
+      }
+    }
+
+    function updateActiveImagePersonalities() {
+      const obj = getActiveImageObj();
+      if (!obj) return;
+      const p1 = personalitySelect1.value || 'cheerful';
+      const p2 = personalitySelect2.value || '';
+      obj.personalities = (p2 && p2 !== p1) ? [p1, p2] : [p1];
+      persistGallery();
+      updatePersonaControls();
+      renderSavedGallery();
+      triggerCustomEmotion(currentCustomEmotion, 4200);
+    }
+
+    function persistGallery() {
+      try {
+        localStorage.setItem('savedCatImages', JSON.stringify(savedCatImages));
+        if (activeImageId) localStorage.setItem('activeCatImageId', activeImageId);
+        else localStorage.removeItem('activeCatImageId');
+        return true;
+      } catch {
+        showTempSpeech('儲存空間不足，請先刪除部分舊圖片喔～', 4000);
+        return false;
+      }
+    }
+
+    let totalSeconds = 0, remainingSeconds = 0, timerInterval = null, isRunning = false;
+    let tempSpeechText = '', tempSpeechTimeout = null, isMainHoverTracking = false;
+    const colors = ['#81c784', '#ffd54f', '#ff8a65', '#64b5f6', '#ba68c8', '#4db6ac'];
+    let moveInterval = null, mainCatController = null;
+
+    if (!('documentPictureInPicture' in window)) {
+      pipBtn.textContent = '📌 彈出頁內懸浮小視窗（可拖曳）';
+    }
+
+    // ---- 手機系統級置頂：Canvas → Video 子母畫面 (Picture-in-Picture) ----
+    const sysPipCanvas = document.getElementById('sysPipCanvas');
+    const sysPipCtx = sysPipCanvas.getContext('2d');
+    const sysPipVideo = document.getElementById('sysPipVideo');
+    let sysPipInterval = null;
+    let sysPipCachedImg = null;
+    let sysPipCachedSrc = '';
+
+    function drawSysPipFrame() {
+      const w = sysPipCanvas.width;
+      const h = sysPipCanvas.height;
+      // 柔和背景
+      sysPipCtx.fillStyle = '#f2ede6';
+      sysPipCtx.fillRect(0, 0, w, h);
+
+      // 外框裝飾
+      sysPipCtx.strokeStyle = 'rgba(240, 160, 75, 0.55)';
+      sysPipCtx.lineWidth = 6;
+      sysPipCtx.strokeRect(3, 3, w - 6, h - 6);
+
+      // 左側：小貓圖片或 Emoji
+      const activeSrc = getActiveCustomImage();
+      if (activeSrc) {
+        if (sysPipCachedSrc !== activeSrc) {
+          sysPipCachedSrc = activeSrc;
+          sysPipCachedImg = new Image();
+          sysPipCachedImg.src = activeSrc;
+        }
+        if (sysPipCachedImg && sysPipCachedImg.complete) {
+          const maxS = 136;
+          const ratio = Math.min(maxS / (sysPipCachedImg.naturalWidth || 1), maxS / (sysPipCachedImg.naturalHeight || 1));
+          const dw = (sysPipCachedImg.naturalWidth || maxS) * ratio;
+          const dh = (sysPipCachedImg.naturalHeight || maxS) * ratio;
+          sysPipCtx.drawImage(sysPipCachedImg, 22 + (maxS - dw) / 2, (h - dh) / 2, dw, dh);
+        }
+      } else {
+        sysPipCtx.font = '96px sans-serif';
+        sysPipCtx.textAlign = 'center';
+        sysPipCtx.textBaseline = 'middle';
+        sysPipCtx.fillText(selectedCat, 90, h / 2 + 4);
+      }
+
+      // 右側：倒數計時
+      sysPipCtx.textAlign = 'left';
+      sysPipCtx.textBaseline = 'middle';
+      sysPipCtx.fillStyle = (remainingSeconds <= 60 && isRunning) ? '#e53935' : '#333333';
+      sysPipCtx.font = 'bold 48px "Segoe UI", system-ui, sans-serif';
+      sysPipCtx.fillText(formatTimer(remainingSeconds), 174, 82);
+
+      // 狀態文字
+      sysPipCtx.fillStyle = '#6d4c41';
+      sysPipCtx.font = '20px "Microsoft JhengHei", system-ui, sans-serif';
+      const statusText = isRunning ? '倒數進行中' : '已暫停 / 待機';
+      sysPipCtx.fillText(`${statusText} · 任務 ${tasks.length} 件`, 176, 134);
+
+      // 最新一條任務
+      if (tasks.length > 0) {
+        sysPipCtx.fillStyle = '#888888';
+        sysPipCtx.font = '16px "Microsoft JhengHei", system-ui, sans-serif';
+        const firstTask = tasks[0].length > 10 ? tasks[0].slice(0, 10) + '…' : tasks[0];
+        sysPipCtx.fillText(`待辦：${firstTask}`, 176, 168);
+      }
+    }
+
+    async function openSystemVideoPip() {
+      try {
+        drawSysPipFrame();
+        if (!sysPipVideo.srcObject) {
+          const stream = sysPipCanvas.captureStream(5);
+          sysPipVideo.srcObject = stream;
+        }
+        await sysPipVideo.play();
+
+        if (!sysPipInterval) {
+          sysPipInterval = setInterval(drawSysPipFrame, 500);
+        }
+
+        if (document.pictureInPictureEnabled && sysPipVideo.requestPictureInPicture) {
+          if (document.pictureInPictureElement === sysPipVideo) {
+            await document.exitPictureInPicture();
+          } else {
+            await sysPipVideo.requestPictureInPicture();
+          }
+        } else if (sysPipVideo.webkitSupportsPresentationMode && typeof sysPipVideo.webkitSetPresentationMode === 'function') {
+          // Safari / iOS 專用子母畫面
+          const mode = sysPipVideo.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture';
+          sysPipVideo.webkitSetPresentationMode(mode);
+        } else {
+          showTempSpeech('此瀏覽器不支援系統子母畫面，已為你開啟頁內懸浮小視窗～', 4000);
+          openMiniWin();
+        }
+      } catch (err) {
+        showTempSpeech('未能開啟系統子母畫面，已為你開啟頁內懸浮小視窗～', 4000);
+        openMiniWin();
+      }
+    }
+
+    // ---- 強化去背編輯器（含縮放與平移） ----
+    function applyBgTransform() {
+      bgZoom = Math.max(0.5, Math.min(5, bgZoom));
+      bgCanvas.style.transform = `translate3d(${bgPanX.toFixed(1)}px, ${bgPanY.toFixed(1)}px, 0) scale(${bgZoom.toFixed(3)})`;
+      bgZoomLabel.textContent = `${Math.round(bgZoom * 100)}%`;
+    }
+
+    function adjustBgZoom(delta) {
+      bgZoom = Math.max(0.5, Math.min(5, +(bgZoom + delta).toFixed(2)));
+      applyBgTransform();
+    }
+
+    function resetBgView() {
+      bgZoom = 1;
+      bgPanX = 0;
+      bgPanY = 0;
+      applyBgTransform();
+    }
+
+    brushSizeInput.addEventListener('input', () => { brushSizeLabel.textContent = brushSizeInput.value; });
+    toleranceInput.addEventListener('input', () => { toleranceLabel.textContent = toleranceInput.value; });
+    featherInput.addEventListener('input', () => { featherLabel.textContent = featherInput.value; });
+
+    function setPreviewBg(mode, btn) {
+      canvasStage.className = 'canvas-stage bg-' + mode;
+      document.querySelectorAll('.swatch-btn').forEach(el => el.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function setBgTool(tool) {
+      bgTool = tool;
+      document.getElementById('toolErase').classList.toggle('active', tool === 'erase');
+      document.getElementById('toolWand').classList.toggle('active', tool === 'wand');
+      document.getElementById('toolRestore').classList.toggle('active', tool === 'restore');
+      document.getElementById('toolPan').classList.toggle('active', tool === 'pan');
+      if (tool === 'pan') bgCanvas.style.cursor = 'grab';
+      else if (tool === 'wand') bgCanvas.style.cursor = 'pointer';
+      else bgCanvas.style.cursor = 'crosshair';
+    }
+
+    function openBgModal(img) {
+      const maxDim = 480;
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.max(1, Math.round(w * ratio));
+        h = Math.max(1, Math.round(h * ratio));
+      }
+      bgCanvas.width = w;
+      bgCanvas.height = h;
+      bgCtx.clearRect(0, 0, w, h);
+      bgCtx.drawImage(img, 0, 0, w, h);
+      bgOriginalImageData = bgCtx.getImageData(0, 0, w, h);
+      bgHistory = [];
+      resetBgView();
+      setBgTool('erase');
+      bgModal.classList.add('open');
+    }
+
+    function closeBgModal() {
+      bgModal.classList.remove('open');
+      catImageInput.value = '';
+    }
+
+    function pushBgHistory() {
+      if (bgHistory.length >= 15) bgHistory.shift();
+      bgHistory.push({
+        w: bgCanvas.width,
+        h: bgCanvas.height,
+        data: bgCtx.getImageData(0, 0, bgCanvas.width, bgCanvas.height)
+      });
+    }
+
+    function undoBgEdit() {
+      if (bgHistory.length === 0) return;
+      const prev = bgHistory.pop();
+      bgCanvas.width = prev.w;
+      bgCanvas.height = prev.h;
+      bgCtx.putImageData(prev.data, 0, 0);
+    }
+
+    function resetBgEdit() {
+      if (!bgOriginalImageData) return;
+      pushBgHistory();
+      bgCanvas.width = bgOriginalImageData.width;
+      bgCanvas.height = bgOriginalImageData.height;
+      bgCtx.putImageData(bgOriginalImageData, 0, 0);
+      resetBgView();
+    }
+
+    function colorDist(r1, g1, b1, r2, g2, b2) {
+      return Math.sqrt((r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2);
+    }
+
+    function runAutoRemoveBg() {
+      if (!bgOriginalImageData) return;
+      pushBgHistory();
+      const w = bgCanvas.width;
+      const h = bgCanvas.height;
+      const tol = (parseInt(toleranceInput.value, 10) || 35) * 2.2;
+      const feather = (parseInt(featherInput.value, 10) || 12) * 2.0;
+      const imgData = bgCtx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      let sumR = 0, sumG = 0, sumB = 0, cnt = 0;
+      const sampleStep = Math.max(1, Math.floor(Math.min(w, h) / 24));
+      for (let x = 0; x < w; x += sampleStep) {
+        for (const y of [0, h - 1]) {
+          const i = (y * w + x) * 4;
+          if (data[i + 3] > 20) { sumR += data[i]; sumG += data[i + 1]; sumB += data[i + 2]; cnt++; }
+        }
+      }
+      for (let y = 0; y < h; y += sampleStep) {
+        for (const x of [0, w - 1]) {
+          const i = (y * w + x) * 4;
+          if (data[i + 3] > 20) { sumR += data[i]; sumG += data[i + 1]; sumB += data[i + 2]; cnt++; }
+        }
+      }
+      if (cnt === 0) return;
+      const bgR = sumR / cnt, bgG = sumG / cnt, bgB = sumB / cnt;
+
+      const visited = new Uint8Array(w * h);
+      const queue = [];
+      for (let x = 0; x < w; x++) queue.push([x, 0], [x, h - 1]);
+      for (let y = 1; y < h - 1; y++) queue.push([0, y], [w - 1, y]);
+
+      while (queue.length > 0) {
+        const [x, y] = queue.pop();
+        const idx = y * w + x;
+        if (visited[idx]) continue;
+        visited[idx] = 1;
+        const i = idx * 4;
+        if (data[i + 3] === 0) continue;
+
+        const d = colorDist(data[i], data[i + 1], data[i + 2], bgR, bgG, bgB);
+        if (d <= tol) {
+          data[i + 3] = 0;
+          if (x > 0) queue.push([x - 1, y]);
+          if (x < w - 1) queue.push([x + 1, y]);
+          if (y > 0) queue.push([x, y - 1]);
+          if (y < h - 1) queue.push([x, y + 1]);
+        } else if (feather > 0 && d <= tol + feather) {
+          const ratio = (d - tol) / feather;
+          data[i + 3] = Math.round(data[i + 3] * Math.min(1, ratio));
+        }
+      }
+
+      bgCtx.putImageData(imgData, 0, 0);
+    }
+
+    function floodFillErase(imgData, seeds, tolerance, feather) {
+      const w = imgData.width, h = imgData.height, data = imgData.data;
+      const visited = new Uint8Array(w * h);
+      const tol = tolerance * 2.2;
+      const f = feather * 2.0;
+      const stack = [];
+      for (const [sx, sy] of seeds) {
+        if (sx < 0 || sx >= w || sy < 0 || sy >= h) continue;
+        const i = (sy * w + sx) * 4;
+        if (data[i + 3] === 0) continue;
+        stack.push([sx, sy, data[i], data[i + 1], data[i + 2]]);
+      }
+      while (stack.length > 0) {
+        const [x, y, sr, sg, sb] = stack.pop();
+        const idx = y * w + x;
+        if (visited[idx]) continue;
+        visited[idx] = 1;
+        const i = idx * 4;
+        if (data[i + 3] === 0) continue;
+        const d = colorDist(data[i], data[i + 1], data[i + 2], sr, sg, sb);
+        if (d <= tol) {
+          data[i + 3] = 0;
+          if (x > 0) stack.push([x - 1, y, sr, sg, sb]);
+          if (x < w - 1) stack.push([x + 1, y, sr, sg, sb]);
+          if (y > 0) stack.push([x, y - 1, sr, sg, sb]);
+          if (y < h - 1) stack.push([x, y + 1, sr, sg, sb]);
+        } else if (f > 0 && d <= tol + f) {
+          const ratio = (d - tol) / f;
+          data[i + 3] = Math.round(data[i + 3] * Math.min(1, ratio));
+        }
+      }
+    }
+
+    function autoTrimCanvas() {
+      const w = bgCanvas.width, h = bgCanvas.height;
+      const data = bgCtx.getImageData(0, 0, w, h).data;
+      let minX = w, minY = h, maxX = -1, maxY = -1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] > 15) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < minX || maxY < minY) return;
+      pushBgHistory();
+      const pad = 6;
+      minX = Math.max(0, minX - pad);
+      minY = Math.max(0, minY - pad);
+      maxX = Math.min(w - 1, maxX + pad);
+      maxY = Math.min(h - 1, maxY + pad);
+      const nw = maxX - minX + 1, nh = maxY - minY + 1;
+      const cropped = bgCtx.getImageData(minX, minY, nw, nh);
+      bgCanvas.width = nw;
+      bgCanvas.height = nh;
+      bgCtx.putImageData(cropped, 0, 0);
+      resetBgView();
+    }
+
+    function getCanvasPoint(clientX, clientY) {
+      const rect = bgCanvas.getBoundingClientRect();
+      return {
+        x: (clientX - rect.left) * (bgCanvas.width / rect.width),
+        y: (clientY - rect.top) * (bgCanvas.height / rect.height)
+      };
+    }
+
+    function applyBrushStroke(from, to) {
+      const r = (parseInt(brushSizeInput.value, 10) || 28) / 2;
+      if (bgTool === 'erase') {
+        bgCtx.save();
+        bgCtx.globalCompositeOperation = 'destination-out';
+        bgCtx.lineWidth = r * 2;
+        bgCtx.lineCap = 'round';
+        bgCtx.lineJoin = 'round';
+        bgCtx.beginPath();
+        bgCtx.moveTo(from.x, from.y);
+        bgCtx.lineTo(to.x, to.y);
+        bgCtx.stroke();
+        bgCtx.restore();
+      } else if (bgTool === 'restore' && bgOriginalImageData && bgCanvas.width === bgOriginalImageData.width && bgCanvas.height === bgOriginalImageData.height) {
+        const w = bgCanvas.width, h = bgCanvas.height;
+        const current = bgCtx.getImageData(0, 0, w, h);
+        const curData = current.data, origData = bgOriginalImageData.data, rSq = r * r;
+        const dist = Math.hypot(to.x - from.x, to.y - from.y);
+        const steps = Math.max(1, Math.ceil(dist / Math.max(1, r * 0.35)));
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const cx = from.x + (to.x - from.x) * t, cy = from.y + (to.y - from.y) * t;
+          const minX = Math.max(0, Math.floor(cx - r)), maxX = Math.min(w - 1, Math.ceil(cx + r));
+          const minY = Math.max(0, Math.floor(cy - r)), maxY = Math.min(h - 1, Math.ceil(cy + r));
+          for (let y = minY; y <= maxY; y++) {
+            for (let x = minX; x <= maxX; x++) {
+              if ((x - cx) ** 2 + (y - cy) ** 2 <= rSq) {
+                const idx = (y * w + x) * 4;
+                curData[idx] = origData[idx];
+                curData[idx + 1] = origData[idx + 1];
+                curData[idx + 2] = origData[idx + 2];
+                curData[idx + 3] = origData[idx + 3];
+              }
+            }
+          }
+        }
+        bgCtx.putImageData(current, 0, 0);
+      }
+    }
+
+    canvasStage.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      adjustBgZoom(e.deltaY < 0 ? 0.2 : -0.2);
+    }, { passive: false });
+
+    canvasStage.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        isBgDrawing = false;
+        const [t1, t2] = e.touches;
+        pinchStartDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        pinchStartZoom = bgZoom;
+        pinchStartCenter = { x: (t1.clientX + t2.clientX) / 2, y: (t1.clientY + t2.clientY) / 2 };
+        panOriginX = bgPanX;
+        panOriginY = bgPanY;
+      }
+    }, { passive: true });
+
+    canvasStage.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const [t1, t2] = e.touches;
+        const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        bgZoom = pinchStartZoom * (dist / pinchStartDist);
+        const cx = (t1.clientX + t2.clientX) / 2;
+        const cy = (t1.clientY + t2.clientY) / 2;
+        bgPanX = panOriginX + (cx - pinchStartCenter.x);
+        bgPanY = panOriginY + (cy - pinchStartCenter.y);
+        applyBgTransform();
+      }
+    }, { passive: false });
+
+    canvasStage.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) { pinchStartDist = 0; pinchStartCenter = null; }
+    }, { passive: true });
+
+    canvasStage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    canvasStage.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' && pinchStartDist > 0) return;
+      if (bgTool === 'pan' || e.button === 1 || e.button === 2) {
+        isPanning = true;
+        panStartX = e.clientX; panStartY = e.clientY;
+        panOriginX = bgPanX; panOriginY = bgPanY;
+        bgCanvas.style.cursor = 'grabbing';
+        canvasStage.setPointerCapture(e.pointerId);
+        return;
+      }
+      if (e.target !== bgCanvas) return;
+      const pt = getCanvasPoint(e.clientX, e.clientY);
+      if (bgTool === 'wand') {
+        pushBgHistory();
+        const imgData = bgCtx.getImageData(0, 0, bgCanvas.width, bgCanvas.height);
+        floodFillErase(imgData, [[Math.floor(pt.x), Math.floor(pt.y)]], parseInt(toleranceInput.value, 10) || 35, parseInt(featherInput.value, 10) || 12);
+        bgCtx.putImageData(imgData, 0, 0);
+        return;
+      }
+      isBgDrawing = true;
+      lastDrawPoint = pt;
+      pushBgHistory();
+      applyBrushStroke(pt, pt);
+      canvasStage.setPointerCapture(e.pointerId);
+    });
+
+    canvasStage.addEventListener('pointermove', (e) => {
+      if (isPanning) {
+        bgPanX = panOriginX + (e.clientX - panStartX);
+        bgPanY = panOriginY + (e.clientY - panStartY);
+        applyBgTransform();
+        return;
+      }
+      if (!isBgDrawing) return;
+      const pt = getCanvasPoint(e.clientX, e.clientY);
+      applyBrushStroke(lastDrawPoint, pt);
+      lastDrawPoint = pt;
+    });
+
+    const stopBgInteraction = () => {
+      isBgDrawing = false;
+      isPanning = false;
+      lastDrawPoint = null;
+      if (bgTool === 'pan') bgCanvas.style.cursor = 'grab';
+    };
+    canvasStage.addEventListener('pointerup', stopBgInteraction);
+    canvasStage.addEventListener('pointercancel', stopBgInteraction);
+
+    function applyBgEdit() {
+      const dataUrl = bgCanvas.toDataURL('image/png');
+      const newId = 'img_' + Date.now();
+      savedCatImages.unshift({ id: newId, dataUrl, personalities: ['cheerful'] });
+      activeImageId = newId;
+      lastHoverTime = Date.now();
+      sadTriggeredForCurrentIdle = false;
+      consecutiveClicks = 0;
+      const savedOk = persistGallery();
+      updateCatDisplay();
+      initCatSelector();
+      renderSavedGallery();
+      closeBgModal();
+      if (mainCatController) mainCatController.triggerBounce();
+      if (savedOk) triggerCustomEmotion('happy', 4500);
+    }
+
+    function renderSavedGallery() {
+      savedGalleryGrid.innerHTML = '';
+      savedGalleryTitle.textContent = `已儲存圖片（${savedCatImages.length}）`;
+      savedGalleryBox.classList.toggle('has-items', savedCatImages.length > 0);
+      savedCatImages.forEach((item) => {
+        const thumb = document.createElement('div');
+        thumb.className = 'saved-thumb' + (item.id === activeImageId ? ' active' : '');
+        thumb.onclick = () => selectSavedImage(item.id);
+        const img = document.createElement('img');
+        img.src = item.dataUrl;
+        img.alt = '已儲存圖片';
+        const delBtn = document.createElement('button');
+        delBtn.className = 'thumb-del-btn';
+        delBtn.textContent = '×';
+        delBtn.onclick = (e) => { e.stopPropagation(); deleteSavedImage(item.id); };
+        thumb.appendChild(img);
+        thumb.appendChild(delBtn);
+        savedGalleryGrid.appendChild(thumb);
+      });
+    }
+
+    function selectSavedImage(id) {
+      activeImageId = id;
+      persistGallery();
+      updateCatDisplay();
+      initCatSelector();
+      renderSavedGallery();
+      if (mainCatController) mainCatController.triggerBounce();
+      triggerCustomEmotion(Math.random() < 0.5 ? 'happy' : 'shy', 4200);
+    }
+    function deleteSavedImage(id) {
+      savedCatImages = savedCatImages.filter(item => item.id !== id);
+      if (activeImageId === id) activeImageId = null;
+      persistGallery();
+      updateCatDisplay();
+      initCatSelector();
+      renderSavedGallery();
+      showTempSpeech('已刪除該張圖片囉。', 2500);
+    }
+    function clearAllSavedImages() {
+      if (savedCatImages.length === 0 || !confirm('確定要刪除所有已儲存的圖片嗎？')) return;
+      savedCatImages = [];
+      activeImageId = null;
+      persistGallery();
+      updateCatDisplay();
+      initCatSelector();
+      renderSavedGallery();
+      showTempSpeech('已清空圖片庫～', 2800);
+    }
+    function useDefaultEmojiCat() {
+      activeImageId = null;
+      persistGallery();
+      updateCatDisplay();
+      initCatSelector();
+      renderSavedGallery();
+    }
+
+    function renderCatVisual(containerEl) {
+      const activeSrc = getActiveCustomImage();
+      if (activeSrc) {
+        const existingImg = containerEl.querySelector('img');
+        if (!existingImg || existingImg.getAttribute('src') !== activeSrc) {
+          containerEl.innerHTML = '';
+          const img = containerEl.ownerDocument.createElement('img');
+          img.src = activeSrc;
+          img.alt = '自訂小貓圖片';
+          containerEl.appendChild(img);
+        }
+      } else if (containerEl.querySelector('img') || containerEl.textContent !== selectedCat) {
+        containerEl.textContent = selectedCat;
+      }
+    }
+
+    function updateCatDisplay() {
+      renderCatVisual(catEmojiEl);
+      resetCatImgBtn.style.display = getActiveCustomImage() ? 'block' : 'none';
+      updatePersonaControls();
+      updateMiniWin();
+    }
+
+    catImageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => openBgModal(img);
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function formatTimer(seconds) {
+      const hrs = Math.floor(seconds / 3600);
+      const mins = Math.floor((seconds % 3600) / 60);
+      const secs = seconds % 60;
+      return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function formatRemainingLabel(seconds) {
+      const hrs = Math.floor(seconds / 3600);
+      const mins = Math.floor((seconds % 3600) / 60);
+      if (hrs > 0 && mins > 0) return `${hrs} 小時 ${mins} 分鐘`;
+      if (hrs > 0) return `${hrs} 小時`;
+      if (mins >= 1) return `${mins} 分鐘`;
+      return `${seconds} 秒`;
+    }
+
+    function showTempSpeech(text, duration = 3500) {
+      tempSpeechText = text;
+      if (tempSpeechTimeout) clearTimeout(tempSpeechTimeout);
+      updateMood();
+      tempSpeechTimeout = setTimeout(() => { tempSpeechText = ''; updateMood(); }, duration);
+    }
+
+    function showCatMoodMessage(cat, type = null) {
+      if (getActiveImageObj()) {
+        triggerCustomEmotion(type === 'praise' ? 'praise' : (type === 'nervous' ? 'angry' : (Math.random() < 0.5 ? 'happy' : 'shy')), 4200);
+        return;
+      }
+      const moods = catMoodMessages[cat] || catMoodMessages['🐱'];
+      if (type && moods[type]) { showTempSpeech(moods[type], 3500); return; }
+      const idx = catMoodIndex[cat] || 0;
+      catMoodIndex[cat] = idx + 1;
+      showTempSpeech(moods[moodKeys[idx % moodKeys.length]], 3500);
+    }
+
+    function showEarlyPraise(savedSeconds) {
+      if (getActiveImageObj()) { triggerCustomEmotion('praise', 5000); return; }
+      const moods = catMoodMessages[selectedCat] || catMoodMessages['🐱'];
+      showTempSpeech(moods.early(formatRemainingLabel(savedSeconds)), 5000);
+    }
+
+    function initCatSelector() {
+      const hasActiveImg = Boolean(getActiveCustomImage());
+      catSelector.innerHTML = '';
+      catOptions.forEach(cat => {
+        const btn = document.createElement('div');
+        btn.className = 'cat-option' + (!hasActiveImg && cat === selectedCat ? ' active' : '');
+        btn.textContent = cat;
+        btn.onclick = () => selectCat(cat);
+        catSelector.appendChild(btn);
+      });
+      updateCatDisplay();
+    }
+
+    function selectCat(cat) {
+      activeImageId = null;
+      persistGallery();
+      selectedCat = cat;
+      localStorage.setItem('selectedCat', cat);
+      updateCatDisplay();
+      initCatSelector();
+      renderSavedGallery();
+      showCatMoodMessage(cat);
+    }
+
+    function save() {
+      localStorage.setItem('catTasks', JSON.stringify(tasks));
+      render();
+    }
+
+    function updateMood() {
+      if (tempSpeechText) { speech.textContent = tempSpeechText; updateMiniWin(); return; }
+      const activeImg = getActiveImageObj();
+      if (activeImg) {
+        speech.textContent = isRunning ? `倒數中…還有 ${formatRemainingLabel(remainingSeconds)}` : getNextPersonaLine(activeImg.personalities, currentCustomEmotion);
+        updateMiniWin();
+        return;
+      }
+      const moods = catMoodMessages[selectedCat] || catMoodMessages['🐱'];
+      const count = tasks.length;
+      if (isRunning) {
+        speech.textContent = remainingSeconds <= 60 ? moods.nervous : `倒數中…還有 ${formatRemainingLabel(remainingSeconds)}`;
+      } else {
+        speech.textContent = count === 0 ? '太棒了！目前沒有未完成的任務～' : (count <= 2 ? `還有 ${count} 件任務｜${moods.encourage}` : `還有 ${count} 件任務｜${moods.urge}`);
+      }
+      updateMiniWin();
+    }
+
+    function updateTimerDisplay() {
+      timerDisplay.textContent = formatTimer(remainingSeconds);
+      timerDisplay.style.color = (remainingSeconds <= 60 && isRunning) ? '#e53935' : '#333';
+      updateMood();
+    }
+
+    function getConfiguredSeconds(hrsVal, minsVal) {
+      const hrs = Math.max(0, Math.min(99, parseInt(hrsVal, 10) || 0));
+      const mins = Math.max(0, Math.min(59, parseInt(minsVal, 10) || 0));
+      return { hrs, mins, seconds: hrs * 3600 + mins * 60 };
+    }
+
+    function startTimer() {
+      if (isRunning) return;
+      if (remainingSeconds === totalSeconds || remainingSeconds <= 0) {
+        const { hrs, mins, seconds } = getConfiguredSeconds(timerHoursInput.value, timerMinutesInput.value);
+        timerHoursInput.value = hrs;
+        timerMinutesInput.value = mins;
+        totalSeconds = seconds;
+        remainingSeconds = totalSeconds;
+      }
+      if (remainingSeconds <= 0) { showTempSpeech('請先設定小時或分鐘再開始喔～', 2800); return; }
+      isRunning = true;
+      timerInterval = setInterval(() => {
+        remainingSeconds--;
+        updateTimerDisplay();
+        if (remainingSeconds <= 0) {
+          clearInterval(timerInterval);
+          isRunning = false;
+          remainingSeconds = 0;
+          updateTimerDisplay();
+          speech.textContent = '時間到了！！快回來看看～';
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('小貓提醒', { body: '時間到了！休息一下或檢查任務吧～' });
+          }
+        }
+      }, 1000);
+      updateTimerDisplay();
+    }
+
+    function pauseTimer() { if (!isRunning) return; clearInterval(timerInterval); isRunning = false; updateMood(); }
+    function resetTimer() {
+      clearInterval(timerInterval);
+      isRunning = false;
+      timerHoursInput.value = 0;
+      timerMinutesInput.value = 0;
+      totalSeconds = 0;
+      remainingSeconds = 0;
+      updateTimerDisplay();
+    }
+
+    function render() {
+      taskList.innerHTML = '';
+      if (tasks.length === 0) {
+        taskList.innerHTML = '<div class="empty">目前沒有任務 ✨</div>';
+      } else {
+        tasks.forEach((task, index) => {
+          const li = document.createElement('li');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.onchange = () => completeTask(index);
+          const span = document.createElement('span');
+          span.textContent = task;
+          const dot = document.createElement('div');
+          dot.className = 'dot';
+          dot.style.background = colors[index % colors.length];
+          li.appendChild(checkbox);
+          li.appendChild(span);
+          li.appendChild(dot);
+          taskList.appendChild(li);
+        });
+      }
+      updateMood();
+    }
+
+    function addTask() {
+      const text = taskInput.value.trim();
+      if (!text) return;
+      tasks.push(text);
+      taskInput.value = '';
+      save();
+    }
+
+    function completeTask(index) {
+      tasks.splice(index, 1);
+      const finishedEarly = tasks.length === 0 && remainingSeconds > 0 && remainingSeconds < totalSeconds;
+      const savedSeconds = remainingSeconds;
+      if (tasks.length === 0 && isRunning) pauseTimer();
+      save();
+      if (finishedEarly) { showEarlyPraise(savedSeconds); if (mainCatController) mainCatController.triggerBounce(); }
+      else showCatMoodMessage(selectedCat, 'praise');
+    }
+
+    function handleMainCatClick() {
+      if (getActiveImageObj()) { registerCustomImageClick(() => mainCatController && mainCatController.triggerBounce()); return; }
+      if (mainCatController) mainCatController.triggerBounce();
+      showCatMoodMessage(selectedCat);
+    }
+
+    function startCatAutonomousMove() {
+      if (moveInterval) clearInterval(moveInterval);
+      moveInterval = setInterval(() => {
+        if (!isMainHoverTracking && Math.random() > 0.7 && mainCatController) mainCatController.triggerBounce();
+      }, 4500);
+    }
+
+    function bindMouseFollow(win, doc, wrapEl, catEl, { maxDistance = 180, maxOffset = 14, onStateChange } = {}) {
+      let targetX = 0, targetY = 0, targetR = 0, targetS = 1;
+      let currX = 0, currY = 0, currR = 0, currS = 1, bounce = 0, isTracking = false, rafId = null;
+      const animate = () => {
+        currX += (targetX - currX) * 0.16;
+        currY += (targetY - currY) * 0.16;
+        currR += (targetR - currR) * 0.16;
+        currS += (targetS - currS) * 0.16;
+        bounce *= 0.82;
+        if (Math.abs(bounce) < 0.002) bounce = 0;
+        catEl.style.transform = `translate3d(${currX.toFixed(2)}px, ${currY.toFixed(2)}px, 0) rotate(${(currR - bounce * 12).toFixed(2)}deg) scale(${(currS + bounce * 0.22).toFixed(3)})`;
+        if (!isTracking && bounce === 0 && Math.abs(targetX - currX) < 0.05 && Math.abs(targetY - currY) < 0.05) {
+          rafId = null; catEl.style.transform = ''; catEl.style.animation = ''; catEl.classList.add('floating');
+          if (onStateChange) onStateChange(false); return;
+        }
+        rafId = win.requestAnimationFrame(animate);
+      };
+      const startLoop = () => {
+        if (rafId === null) { catEl.style.transition = 'none'; catEl.style.animation = 'none'; catEl.classList.remove('floating'); rafId = win.requestAnimationFrame(animate); }
+      };
+      const updateFromPoint = (cx, cy) => {
+        const rect = wrapEl.getBoundingClientRect();
+        const dx = cx - (rect.left + rect.width / 2), dy = cy - (rect.top + rect.height / 2);
+        const dist = Math.hypot(dx, dy);
+        if (dist < maxDistance && dist > 0) {
+          if (!isTracking) { isTracking = true; if (onStateChange) onStateChange(true); onCustomImageHoverEnter(); }
+          const s = (maxDistance - dist) / maxDistance;
+          targetX = (dx / dist) * maxOffset * s; targetY = (dy / dist) * maxOffset * s;
+          targetR = Math.max(-8, Math.min(8, (dx / maxDistance) * 14)); targetS = 1 + s * 0.06;
+          startLoop();
+        } else if (isTracking) { isTracking = false; targetX = 0; targetY = 0; targetR = 0; targetS = 1; startLoop(); }
+      };
+      const onMove = (e) => updateFromPoint(e.clientX, e.clientY);
+      const onTouch = (e) => { if (e.touches && e.touches[0]) updateFromPoint(e.touches[0].clientX, e.touches[0].clientY); };
+      const onLeave = () => { if (isTracking) { isTracking = false; targetX = 0; targetY = 0; targetR = 0; targetS = 1; startLoop(); } };
+      doc.addEventListener('mousemove', onMove, { passive: true });
+      doc.addEventListener('touchmove', onTouch, { passive: true });
+      doc.addEventListener('touchend', onLeave, { passive: true });
+      doc.addEventListener('mouseleave', onLeave);
+      return {
+        triggerBounce() { bounce = 1; startLoop(); },
+        destroy() {
+          doc.removeEventListener('mousemove', onMove);
+          doc.removeEventListener('touchmove', onTouch);
+          doc.removeEventListener('touchend', onLeave);
+          doc.removeEventListener('mouseleave', onLeave);
+          if (rafId !== null) { win.cancelAnimationFrame(rafId); rafId = null; }
+        }
+      };
+    }
+
+    const miniWin = document.getElementById('miniWin');
+    const miniDragHandle = document.getElementById('miniDragHandle');
+    const miniCat = document.getElementById('miniCat');
+    const miniSpeech = document.getElementById('miniSpeech');
+    const miniTimer = document.getElementById('miniTimer');
+    const miniTaskList = document.getElementById('miniTaskList');
+    const miniTaskInput = document.getElementById('miniTaskInput');
+    const miniCollapseBtn = document.getElementById('miniCollapseBtn');
+
+    function openMiniWin() {
+      miniWin.classList.add('open');
+      miniWin.classList.remove('minimized');
+      miniCollapseBtn.textContent = '—';
+      updateMiniWin();
+    }
+    function closeMiniWin() { miniWin.classList.remove('open'); }
+    function toggleMiniWin() {
+      const m = miniWin.classList.toggle('minimized');
+      miniCollapseBtn.textContent = m ? '□' : '—';
+    }
+    function addMiniTask() {
+      const text = miniTaskInput.value.trim();
+      if (!text) return;
+      tasks.push(text);
+      miniTaskInput.value = '';
+      save();
+    }
+    miniTaskInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') addMiniTask(); });
+
+    function updateMiniWin() {
+      if (!miniWin.classList.contains('open')) return;
+      renderCatVisual(miniCat);
+      miniTimer.textContent = formatTimer(remainingSeconds);
+      miniTimer.style.color = (remainingSeconds <= 60 && isRunning) ? '#e53935' : '#333';
+      miniSpeech.textContent = speech.textContent;
+      miniTaskList.innerHTML = '';
+      if (tasks.length === 0) {
+        miniTaskList.innerHTML = '<div style="font-size:11.5px;color:#888;text-align:center;padding:4px 0;">目前無任務 ✨</div>';
+      } else {
+        tasks.forEach((task, idx) => {
+          const row = document.createElement('div');
+          row.className = 'mini-task-item';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.onchange = () => completeTask(idx);
+          const sp = document.createElement('span');
+          sp.textContent = task;
+          row.appendChild(cb);
+          row.appendChild(sp);
+          miniTaskList.appendChild(row);
+        });
+      }
+    }
+
+    (function enableMiniDrag() {
+      let dragging = false, offsetX = 0, offsetY = 0;
+      miniDragHandle.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        dragging = true;
+        const rect = miniWin.getBoundingClientRect();
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+        miniWin.style.right = 'auto';
+        miniWin.style.bottom = 'auto';
+        miniWin.style.left = rect.left + 'px';
+        miniWin.style.top = rect.top + 'px';
+        miniDragHandle.setPointerCapture(e.pointerId);
+      });
+      miniDragHandle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const maxX = Math.max(0, window.innerWidth - miniWin.offsetWidth);
+        const maxY = Math.max(0, window.innerHeight - miniWin.offsetHeight);
+        miniWin.style.left = Math.min(maxX, Math.max(0, e.clientX - offsetX)) + 'px';
+        miniWin.style.top = Math.min(maxY, Math.max(0, e.clientY - offsetY)) + 'px';
+      });
+      miniDragHandle.addEventListener('pointerup', () => { dragging = false; });
+      miniDragHandle.addEventListener('pointercancel', () => { dragging = false; });
+    })();
+
+    async function openPipWindow() {
+      if (!('documentPictureInPicture' in window)) {
+        openMiniWin();
+        return;
+      }
+      try {
+        const pipWindow = await documentPictureInPicture.requestWindow({ width: 490, height: 350 });
+        const style = pipWindow.document.createElement('style');
+        style.textContent = `
+          * { box-sizing: border-box; }
+          body { margin: 0; background: #b8b4ac; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif; display: flex; align-items: center; padding: 12px 14px; height: 100vh; gap: 14px; overflow: hidden; }
+          .pip-left { display: flex; flex-direction: column; align-items: center; min-width: 112px; }
+          .pip-cat { font-size: 64px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; width: 74px; height: 74px; }
+          .pip-cat img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+          .pip-speech { margin-top: 6px; background: #fff8f0; border-radius: 12px; padding: 6px 10px; font-size: 12px; color: #5d4037; text-align: center; max-width: 130px; }
+          .pip-right { flex: 1; display: flex; flex-direction: column; height: 100%; min-width: 0; gap: 10px; }
+          .pip-card { background: rgba(255,255,255,0.55); border-radius: 14px; padding: 10px 12px; }
+          .pip-timer { font-size: 36px; font-weight: 700; text-align: center; margin-bottom: 8px; }
+          .pip-controls { display: flex; gap: 5px; justify-content: center; }
+          .pip-controls button { border: none; border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+          .pip-task-list { flex: 1; overflow-y: auto; max-height: 150px; }
+          .pip-task { display: flex; align-items: center; gap: 7px; background: rgba(255,255,255,0.92); border-radius: 9px; padding: 6px 9px; margin-bottom: 5px; font-size: 12.5px; }
+        `;
+        pipWindow.document.head.appendChild(style);
+        pipWindow.document.body.innerHTML = `
+          <div class="pip-left"><div class="pip-cat" id="pipCat"></div><div class="pip-speech" id="pipSpeech"></div></div>
+          <div class="pip-right">
+            <div class="pip-card">
+              <div class="pip-timer" id="pipTimer">00:00:00</div>
+              <div class="pip-controls">
+                <button style="background:#81c784;color:#fff" id="pipStart">開始</button>
+                <button style="background:#ffd54f;color:#333" id="pipPause">暫停</button>
+                <button style="background:#e0e0e0;color:#555" id="pipReset">重置</button>
+              </div>
+            </div>
+            <div class="pip-card" style="flex:1;display:flex;flex-direction:column;">
+              <div class="pip-task-list" id="pipTaskList"></div>
+            </div>
+          </div>
+        `;
+        pipWindow.document.getElementById('pipStart').onclick = () => startTimer();
+        pipWindow.document.getElementById('pipPause').onclick = () => pauseTimer();
+        pipWindow.document.getElementById('pipReset').onclick = () => resetTimer();
+        const pipCatEl = pipWindow.document.getElementById('pipCat');
+        const syncPip = () => {
+          if (pipWindow.closed) return;
+          renderCatVisual(pipCatEl);
+          pipWindow.document.getElementById('pipTimer').textContent = formatTimer(remainingSeconds);
+          pipWindow.document.getElementById('pipSpeech').textContent = speech.textContent;
+          const listEl = pipWindow.document.getElementById('pipTaskList');
+          listEl.innerHTML = '';
+          tasks.forEach((t, i) => {
+            const d = pipWindow.document.createElement('div');
+            d.className = 'pip-task';
+            const c = pipWindow.document.createElement('input');
+            c.type = 'checkbox';
+            c.onchange = () => { completeTask(i); syncPip(); };
+            const s = pipWindow.document.createElement('span');
+            s.textContent = t;
+            d.appendChild(c); d.appendChild(s); listEl.appendChild(d);
+          });
+        };
+        syncPip();
+        const iv = setInterval(() => { if (pipWindow.closed) clearInterval(iv); else syncPip(); }, 400);
+      } catch {
+        openMiniWin();
+      }
+    }
+
+    window.startTimer = startTimer;
+    window.pauseTimer = pauseTimer;
+    window.resetTimer = resetTimer;
+
+    taskInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') addTask(); });
+    mainCatController = bindMouseFollow(window, document, catWrapEl, catEmojiEl, {
+      maxDistance: 220,
+      maxOffset: 18,
+      onStateChange: (tracking) => { isMainHoverTracking = tracking; }
+    });
+
+    initCatSelector();
+    renderSavedGallery();
+    updateTimerDisplay();
+    render();
+    startCatAutonomousMove();
+
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+  </script>
+</body>
+</html>
